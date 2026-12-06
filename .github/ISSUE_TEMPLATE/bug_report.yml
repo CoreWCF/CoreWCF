@@ -91,6 +91,7 @@ body:
       - .NET 8
       - .NET 9
       - .NET 10
+      - .NET 11
       - .NET Framework
       - Other
   validations:
