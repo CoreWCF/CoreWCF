@@ -199,8 +199,17 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
 
         if (targetFramework == "net11.0")
         {
-            var expectsStartup = args.Contains("--use-program-main");
-            Assert.Equal(expectsStartup, File.Exists(Path.Combine(project.TemplateOutputDir, "Startup.cs")));
+            var program = await File.ReadAllTextAsync(Path.Combine(project.TemplateOutputDir, "Program.cs"));
+            const string mainMethod = @"\bstatic\s+void\s+Main\s*\(";
+            if (args.Contains("--use-program-main"))
+            {
+                Assert.Matches(@"\bclass\s+Program\b", program);
+                Assert.Matches(mainMethod, program);
+            }
+            else
+            {
+                Assert.DoesNotMatch(mainMethod, program);
+            }
         }
 
         var restoreResult = await project.RunDotNetRestoreAsync();
