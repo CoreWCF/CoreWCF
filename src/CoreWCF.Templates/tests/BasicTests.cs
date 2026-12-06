@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text.Json;
@@ -195,6 +196,12 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
         var createResult = await project.RunDotNetNewAsync("corewcf", args: args);
 
         Assert.True(0 == createResult.ExitCode, ErrorMessages.GetFailedProcessMessage("create", project, createResult));
+
+        if (targetFramework == "net11.0")
+        {
+            var expectsStartup = args.Contains("--use-program-main");
+            Assert.Equal(expectsStartup, File.Exists(Path.Combine(project.TemplateOutputDir, "Startup.cs")));
+        }
 
         var restoreResult = await project.RunDotNetRestoreAsync();
 

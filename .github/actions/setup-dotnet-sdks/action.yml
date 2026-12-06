@@ -1,8 +1,7 @@
 name: 'Setup .NET SDKs for CoreWCF'
 description: |
   Installs the .NET SDKs needed to build and test CoreWCF (8.x, 9.x, 10.x, 11.x).
-  Set the corresponding input to 'false' to skip a SDK that is not needed by the
-  caller (for example, the templates job does not need 11.x).
+  Set the corresponding input to 'false' to skip an SDK the caller does not need.
 inputs:
   install-net8:
     description: 'Install the .NET 8 SDK.'

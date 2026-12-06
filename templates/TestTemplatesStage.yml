@@ -47,6 +47,14 @@ stages:
         installationPath: $(Agent.ToolsDirectory)/dotnet
         includePreviewVersions: true                               
 
+    - task: UseDotNet@2
+      displayName: 'Use .NET 11 sdk'
+      inputs:
+        packageType: sdk
+        version: '11.0.x'
+        installationPath: $(Agent.ToolsDirectory)/dotnet
+        includePreviewVersions: true
+
     - task: PowerShell@2
       inputs:
         targetType: 'filePath'
