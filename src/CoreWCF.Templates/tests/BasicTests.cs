@@ -41,6 +41,7 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
     {
         // null = template default (no --framework argument)
         yield return null;
+        yield return "net11.0";
         yield return "net10.0";
         yield return "net9.0";
         yield return "net8.0";

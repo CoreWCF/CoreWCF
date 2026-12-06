@@ -149,6 +149,7 @@ jobs:
           # one-line change there plus one matrix entry here. .NET Framework coverage is
           # intentionally limited to net472 to match the regular build matrix above.
           - { os: windows-latest, label: windows-default, filter: Framework=default }
+          - { os: windows-latest, label: windows-net11.0, filter: Framework=net11.0 }
           - { os: windows-latest, label: windows-net10.0, filter: Framework=net10.0 }
           - { os: windows-latest, label: windows-net9.0,  filter: Framework=net9.0  }
           - { os: windows-latest, label: windows-net8.0,  filter: Framework=net8.0  }
@@ -162,7 +163,7 @@ jobs:
       - name: Setup .NET SDKs
         uses: ./.github/actions/setup-dotnet-sdks
         with:
-          install-net11: 'false'
+          install-net11: ${{ matrix.os == 'ubuntu-latest' || matrix.filter == 'Framework=net11.0' }}
 
       - name: Download Release build
         uses: actions/download-artifact@v8
