@@ -6,6 +6,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Reflection;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Templates.Test.Helpers;
@@ -197,21 +200,6 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
 
         Assert.True(0 == createResult.ExitCode, ErrorMessages.GetFailedProcessMessage("create", project, createResult));
 
-        if (targetFramework == "net11.0")
-        {
-            var program = await File.ReadAllTextAsync(Path.Combine(project.TemplateOutputDir, "Program.cs"));
-            const string mainMethod = @"\bstatic\s+void\s+Main\s*\(";
-            if (args.Contains("--use-program-main"))
-            {
-                Assert.Matches(@"\bclass\s+Program\b", program);
-                Assert.Matches(mainMethod, program);
-            }
-            else
-            {
-                Assert.DoesNotMatch(mainMethod, program);
-            }
-        }
-
         var restoreResult = await project.RunDotNetRestoreAsync();
 
         Assert.True(0 == restoreResult.ExitCode, ErrorMessages.GetFailedProcessMessage("restore", project, restoreResult));
@@ -225,6 +213,12 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
 
         var buildResult = await project.RunDotNetBuildAsync();
         Assert.True(0 == buildResult.ExitCode, ErrorMessages.GetFailedProcessMessage("build", project, buildResult));
+
+        if (targetFramework == "net11.0")
+        {
+            var assemblyPath = Path.Combine(project.TemplateBuildDir, project.ProjectName + ".dll");
+            Assert.Equal(args.Contains("--use-program-main"), HasExplicitProgramMain(assemblyPath));
+        }
 
         using (var aspNetProcess = project.StartBuiltProjectAsync(useHttps: useHttps))
         {
@@ -261,5 +255,19 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
                 await aspNetProcess.AssertStatusCode("/Service.svc", HttpStatusCode.BadRequest);
             }
         }
+    }
+
+    private static bool HasExplicitProgramMain(string assemblyPath)
+    {
+        using var stream = File.OpenRead(assemblyPath);
+        using var reader = new PEReader(stream);
+        var metadata = reader.GetMetadataReader();
+
+        return metadata.TypeDefinitions.Select(metadata.GetTypeDefinition)
+            .Where(type => metadata.StringComparer.Equals(type.Name, "Program"))
+            .SelectMany(type => type.GetMethods())
+            .Select(metadata.GetMethodDefinition)
+            .Any(method => metadata.StringComparer.Equals(method.Name, "Main")
+                && method.Attributes.HasFlag(MethodAttributes.Static));
     }
 }
