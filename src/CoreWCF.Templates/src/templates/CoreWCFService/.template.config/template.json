@@ -150,6 +150,10 @@
       "datatype": "choice",
       "choices": [
         {
+          "choice": "net11.0",
+          "description": "Target net11.0"
+        },
+        {
           "choice": "net10.0",
           "description": "Target net10.0"
         },
@@ -210,11 +214,11 @@
     },
     "implicitUsings": {
       "type": "computed",
-      "value": "(Framework==\"net6.0\")||(Framework==\"net8.0\")||(Framework==\"net9.0\")"
+      "value": "(Framework==\"net6.0\")||(Framework==\"net8.0\")||(Framework==\"net9.0\")||(Framework==\"net11.0\")"
     },
     "nullableEnabled": {
       "type": "computed",
-      "value": "(Framework==\"net6.0\")||(Framework==\"net8.0\")||(Framework==\"net9.0\")"
+      "value": "(Framework==\"net6.0\")||(Framework==\"net8.0\")||(Framework==\"net9.0\")||(Framework==\"net11.0\")"
     },
     "NoWsdl": {
       "type": "parameter",
@@ -230,7 +234,7 @@
     },
     "minimal": {
       "type": "computed",
-      "value": "(((Framework==\"net6.0\")||(Framework==\"net8.0\")||(Framework==\"net9.0\"))&&(!UseProgramMain))"
+      "value": "(((Framework==\"net6.0\")||(Framework==\"net8.0\")||(Framework==\"net9.0\")||(Framework==\"net11.0\"))&&(!UseProgramMain))"
     },
     "enableOperationInvokerGenerator": {
       "type": "computed",

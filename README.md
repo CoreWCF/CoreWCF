@@ -56,7 +56,7 @@ dotnet new corewcf --name MyService
 ```
 * `CoreWCF Service` project template creates a minimal ASP.NET Core web application thats exposes the well-known WCF default service using a `BasicHttpBinding`.
 It supports the following arguments:
-  * `--framework`: `net8.0` (default), `net6.0`, `net48`, `net472` and `net462` are valid values.
+  * `--framework`: `net8.0` (default), `net11.0`, `net10.0`, `net9.0`, `net6.0`, `net48`, `net472` and `net462` are valid values.
   * `--use-program-main`: whether to turn off ASP.NET Core minimal API hosting. This option only affects projects targeting .NET as .NET Framework requires a `Startup` and a `Program` class. 
   * `--no-https`: whether to turn off HTTPS and use `BasicHttpSecurityMode.None`. Default is HTTPS enabled using `BasicHttpSecurityMode.Transport`.
   * `--no-wsdl`: whether to turn off WSDL metadata feature.

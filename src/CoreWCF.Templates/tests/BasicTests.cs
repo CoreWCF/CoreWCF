@@ -3,10 +3,16 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Templates.Test.Helpers;
 using Xunit;
 using Xunit.Sdk;
@@ -41,6 +47,7 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
     {
         // null = template default (no --framework argument)
         yield return null;
+        yield return "net11.0";
         yield return "net10.0";
         yield return "net9.0";
         yield return "net8.0";
@@ -195,6 +202,21 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
 
         Assert.True(0 == createResult.ExitCode, ErrorMessages.GetFailedProcessMessage("create", project, createResult));
 
+        var checkEntryPoint = targetFramework == "net11.0";
+        if (checkEntryPoint)
+        {
+            var topLevelFiles = Directory.EnumerateFiles(project.TemplateOutputDir, "*.cs", SearchOption.AllDirectories)
+                .Where(HasTopLevelStatements);
+            if (args.Contains("--use-program-main"))
+            {
+                Assert.Empty(topLevelFiles);
+            }
+            else
+            {
+                Assert.Equal(Path.Combine(project.TemplateOutputDir, "Program.cs"), Assert.Single(topLevelFiles));
+            }
+        }
+
         var restoreResult = await project.RunDotNetRestoreAsync();
 
         Assert.True(0 == restoreResult.ExitCode, ErrorMessages.GetFailedProcessMessage("restore", project, restoreResult));
@@ -208,6 +230,11 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
 
         var buildResult = await project.RunDotNetBuildAsync();
         Assert.True(0 == buildResult.ExitCode, ErrorMessages.GetFailedProcessMessage("build", project, buildResult));
+
+        if (checkEntryPoint && args.Contains("--use-program-main"))
+        {
+            AssertEntryPointOwner(Path.Combine(project.TemplateBuildDir, project.ProjectName + ".dll"));
+        }
 
         using (var aspNetProcess = project.StartBuiltProjectAsync(useHttps: useHttps))
         {
@@ -244,5 +271,22 @@ public class BasicTests : IClassFixture<ProjectFactoryFixture>
                 await aspNetProcess.AssertStatusCode("/Service.svc", HttpStatusCode.BadRequest);
             }
         }
+    }
+
+    private static bool HasTopLevelStatements(string path)
+    {
+        var root = CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetCompilationUnitRoot();
+        return root.Members.OfType<GlobalStatementSyntax>().Any();
+    }
+
+    private static void AssertEntryPointOwner(string assemblyPath)
+    {
+        using var stream = File.OpenRead(assemblyPath);
+        using var reader = new PEReader(stream);
+        var metadata = reader.GetMetadataReader();
+        var token = reader.PEHeaders.CorHeader.EntryPointTokenOrRelativeVirtualAddress;
+        var entryPoint = metadata.GetMethodDefinition((MethodDefinitionHandle)MetadataTokens.EntityHandle(token));
+        var owner = metadata.GetTypeDefinition(entryPoint.GetDeclaringType());
+        Assert.Equal("Program", metadata.GetString(owner.Name));
     }
 }
