@@ -2,6 +2,7 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
@@ -11,7 +12,7 @@ namespace CoreWCF.Dispatcher;
 
 public static class DispatchOperationRuntimeHelpers
 {
-    internal static Dictionary<string, IOperationInvoker> OperationInvokers { get; } = new();
+    internal static ConcurrentDictionary<string, IOperationInvoker> OperationInvokers { get; } = new();
 
     public static void RegisterOperationInvoker(string key, IOperationInvoker invoker)
     {
