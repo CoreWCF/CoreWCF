@@ -2,7 +2,6 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
-using System.Diagnostics.Contracts;
 using System.Threading;
 
 namespace CoreWCF.Runtime
@@ -599,14 +598,15 @@ namespace CoreWCF.Runtime
                         waitableTimers[i].Reset();
                     }
 
-                    long waitDurationInMillis = (earliestDueTime - DateTime.UtcNow.Ticks) / TimeSpan.TicksPerMillisecond;
+                    long waitDurationInMillis = (earliestDueTime - Ticks.Now) / TimeSpan.TicksPerMillisecond;
                     if (waitDurationInMillis < 0) // Already passed the due time
                     {
                         return 0;
                     }
 
-                    Contract.Assert(waitDurationInMillis < int.MaxValue, "Waiting for longer than is possible");
-                    WaitAny(waitableTimers, (int)waitDurationInMillis);
+                    // WaitHandle can't wait for longer than int.MaxValue milliseconds. Waking up early is harmless
+                    // as the remaining time is recalculated on each iteration.
+                    WaitAny(waitableTimers, (int)Math.Min(waitDurationInMillis, int.MaxValue));
                     // Always loop around and check wait time again as values might have changed.
                 } while (true);
             }

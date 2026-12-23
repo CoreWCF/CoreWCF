@@ -2,16 +2,22 @@
 // The .NET Foundation licenses this file to you under the MIT license.
 
 using System;
+using System.Diagnostics;
 
 namespace CoreWCF.Runtime
 {
     internal static class Ticks
     {
+        private static readonly long s_startTicks = DateTime.UtcNow.Ticks;
+        private static readonly Stopwatch s_elapsed = Stopwatch.StartNew();
+
+        // Monotonic, so pending timers aren't affected by changes to the system clock. The value starts at the
+        // wall-clock time but doesn't follow later clock changes, so only use it to measure elapsed time.
         public static long Now
         {
             get
             {
-                return DateTime.UtcNow.Ticks;
+                return s_startTicks + s_elapsed.Elapsed.Ticks;
             }
         }
 
