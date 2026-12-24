@@ -323,9 +323,15 @@ namespace CoreWCF.Runtime
                 }
             }
 
-            var tokenSource = new RecoverableTimeoutCancellationTokenSource(millisecondsTimeout);
-            ctsTimer.RegisterTokenSourceForCancellation(tokenSource);
-            return tokenSource.Token;
+            if (ctsTimer.TryGetToken(millisecondsTimeout, out CancellationToken token))
+            {
+                return token;
+            }
+
+            // Timer has already fired, so the token is already due.
+            var firedSource = new RecoverableTimeoutCancellationTokenSource(millisecondsTimeout);
+            firedSource.Cancel();
+            return firedSource.Token;
         }
     }
 }

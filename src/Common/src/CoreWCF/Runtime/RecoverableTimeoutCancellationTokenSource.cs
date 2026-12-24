@@ -55,7 +55,9 @@ namespace CoreWCF.Runtime
 
     internal class CancellationTokenSourceIOThreadTimer : IOThreadTimer
     {
-        private readonly List<CancellationTokenSource> _cancellationTokenSources = new List<CancellationTokenSource>();
+        // One shared source per original timeout: all of them fire at the same time anyway, and a
+        // source per call stays referenced here until the timer fires (CoreWCF issue 1735).
+        private readonly Dictionary<int, RecoverableTimeoutCancellationTokenSource> _cancellationTokenSources = new Dictionary<int, RecoverableTimeoutCancellationTokenSource>();
         private bool _timerFired = false;
         private Action<object> _timerFiredCallback;
         private object _timerFiredState;
@@ -71,21 +73,27 @@ namespace CoreWCF.Runtime
             _timerFiredState = state;
         }
 
-        public void RegisterTokenSourceForCancellation(CancellationTokenSource cts)
+        /// <summary>Gets the token of the shared source for this timeout, or false if the timer has already fired.</summary>
+        /// <remarks>The token is read inside the lock, because the timer disposes the source once it has fired.</remarks>
+        public bool TryGetToken(int millisecondsTimeout, out CancellationToken token)
         {
-            // TODO: Consider if unregistering would be helpful. It would require
-            // knowing that the CancellationToken is no longer needed.
             lock (_cancellationTokenSources)
             {
-                if (!_timerFired)
+                if (_timerFired)
                 {
-                    _cancellationTokenSources.Add(cts);
-                    return;
+                    token = default;
+                    return false;
                 }
-            }
 
-            // Timer has already fired so cancelling now.
-            CancelTokenSource(cts);
+                if (!_cancellationTokenSources.TryGetValue(millisecondsTimeout, out RecoverableTimeoutCancellationTokenSource cts))
+                {
+                    cts = new RecoverableTimeoutCancellationTokenSource(millisecondsTimeout);
+                    _cancellationTokenSources.Add(millisecondsTimeout, cts);
+                }
+
+                token = cts.Token;
+                return true;
+            }
         }
 
         internal static void CancelTokenSource(object state)
@@ -118,7 +126,7 @@ namespace CoreWCF.Runtime
             }
             // Once _timerFired is set, there's no need to hold the lock as
             // no more will be added to the list.
-            foreach (CancellationTokenSource cts in _cancellationTokenSources)
+            foreach (CancellationTokenSource cts in _cancellationTokenSources.Values)
             {
                 // TODO: ActionItem.Schedule might be overkill here as I don't expect there
                 // to be many cancellations. There's just no
