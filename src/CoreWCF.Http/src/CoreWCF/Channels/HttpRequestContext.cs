@@ -125,13 +125,17 @@ namespace CoreWCF.Channels
 
         protected override void OnAbort()
         {
-            if (_httpOutput != null)
+            try
             {
-                _httpOutput.Abort(HttpAbortReason.Aborted);
+                if (_httpOutput != null)
+                {
+                    _httpOutput.Abort(HttpAbortReason.Aborted);
+                }
             }
-
-            Cleanup();
-            _replySentTcs.TrySetResult(null);
+            finally
+            {
+                CleanupAndCompleteReply();
+            }
         }
 
         protected override async Task OnCloseAsync(CancellationToken token)
@@ -145,7 +149,19 @@ namespace CoreWCF.Channels
             }
             finally
             {
+                CleanupAndCompleteReply();
+            }
+        }
+
+        private void CleanupAndCompleteReply()
+        {
+            try
+            {
                 Cleanup();
+            }
+            finally
+            {
+                // ReplySent releases the request delegate on both successful close and abort.
                 _replySentTcs.TrySetResult(null);
             }
         }
@@ -414,8 +430,17 @@ namespace CoreWCF.Channels
 
             protected override void OnAbort()
             {
-                _aspNetContext.Abort();
-                Cleanup();
+                try
+                {
+                    if (_httpOutput == null)
+                    {
+                        _aspNetContext.Abort();
+                    }
+                }
+                finally
+                {
+                    base.OnAbort();
+                }
             }
 
             protected override Task OnCloseAsync(CancellationToken token)

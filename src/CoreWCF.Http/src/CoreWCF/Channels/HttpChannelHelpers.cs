@@ -819,8 +819,14 @@ namespace CoreWCF.Channels
 
             public override void Abort(HttpAbortReason abortReason)
             {
-                _httpContext.Abort();
-                base.Abort(abortReason);
+                try
+                {
+                    _httpContext.Abort();
+                }
+                finally
+                {
+                    base.Abort(abortReason);
+                }
             }
 
             protected override void AddMimeVersion(string version)
